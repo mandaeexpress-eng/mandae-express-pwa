@@ -1,0 +1,21 @@
+{
+  "name": "Mandaê Entregador",
+  "short_name": "Mandaê Moto",
+  "start_url": "./?view=motoboy",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0b0c",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "moto-192.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "moto-512.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
