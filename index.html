@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#f59e0b">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link id="pwaManifest" rel="manifest" href="manifest.json">
+<link id="favIcon" rel="icon" type="image/png" href="icon-192.png">
+<link id="appleIcon" rel="apple-touch-icon" href="icon-192.png">
 <title>Mandaê Express</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b0c;color:#f3f4f6;font-family:Arial,sans-serif}.topo{background:#121216;border-bottom:1px solid #2b261b;padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}.topo img{width:42px;height:42px;border-radius:10px;object-fit:cover;border:1px solid #f59e0b}.titulo{font-size:18px;font-weight:700;color:#f59e0b;line-height:1.1}.sub{font-size:11px;color:#cbd5e1}.wrap{max-width:720px;margin:auto;padding:12px 12px 76px}.card{background:#141418;border:1px solid #26262e;border-radius:12px;padding:12px;margin-bottom:10px}.ouro{border-color:#d97706}.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{background:#1b1b22;border:1px solid #2c2c36;border-radius:10px;padding:10px}.stat b{display:block;font-size:20px;color:#f59e0b}.stat span{font-size:11px;color:#cbd5e1}label{display:block;font-size:12px;color:#e5e7eb;margin:8px 0 4px;font-weight:700}input,select,textarea{width:100%;background:#0d0d10;color:#fff;border:1px solid #32323d;border-radius:8px;padding:10px;font-size:14px}button{width:100%;border:0;border-radius:9px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#f59e0b,#b45309);color:#0b0b0c;margin-top:8px}button.sec{background:#22222b;color:#f3f4f6;border:1px solid #3b3b47}.msg{margin-top:8px;padding:10px;border-radius:8px;font-size:13px;background:#1b1b22;border:1px solid #333;display:none}.item{background:#18181f;border:1px solid #292933;border-radius:10px;padding:10px;margin-top:8px;font-size:13px}.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#2a2110;color:#fbbf24;border:1px solid #92400e}.nav{position:fixed;bottom:0;left:0;right:0;background:#121216;border-top:1px solid #282832;display:grid;grid-template-columns:repeat(3,1fr);z-index:30}.nav button{margin:0;border-radius:0;background:none;color:#9ca3af;padding:11px 6px;font-size:12px}.nav button.ativo{color:#f59e0b;border-top:2px solid #f59e0b}.aba{display:none}.aba.ativa{display:block}.row{display:flex;gap:8px}.row input{flex:1}.row button{width:auto;margin-top:0;padding:10px 14px}
@@ -14,8 +14,8 @@
 </head>
 <body>
 <div class="topo">
-<img src="icon-192.png" alt="Mandaê Express">
-<div><div class="titulo">MANDAÊ EXPRESS</div><div class="sub" id="subTopo">PRETO • OURO • PRATA • PWA</div></div>
+<img id="logoTopo" src="icon-192.png" alt="Mandaê Express">
+<div><div class="titulo" id="tituloTopo">MANDAÊ EXPRESS</div><div class="sub" id="subTopo">PRETO • OURO • PRATA • PWA</div></div>
 </div>
 
 <div class="wrap">
@@ -113,7 +113,17 @@ function configurarModoVisao(){
   }else if(VIEW_MODE==="motoboy"){
     document.getElementById("boxConfigApi").style.display="none";
     document.getElementById("barraNav").style.display="none";
+    document.getElementById("logoTopo").src="moto-192.jpg";
+    document.getElementById("logoTopo").alt="Mandaê Entregador";
+    document.getElementById("tituloTopo").textContent="MANDAÊ ENTREGADOR";
     document.getElementById("subTopo").textContent="ÁREA DO MOTOBOY";
+    document.title="Mandaê Entregador";
+    const fav=document.getElementById("favIcon");
+    const apple=document.getElementById("appleIcon");
+    const man=document.getElementById("pwaManifest");
+    if(fav){fav.type="image/jpeg";fav.href="moto-192.jpg";}
+    if(apple){apple.href="moto-192.jpg";}
+    if(man){man.href="manifest-motoboy.json";}
     ir("motoboy");
   }
 }
@@ -126,12 +136,12 @@ async function carregarMotoboys(){
   try{const r=await apiGet("action=motoboys");if(!r.ok)return;const sel=document.getElementById("mMot");sel.innerHTML='<option value="">Selecione...</option>'+(r.motoboys||[]).map(m=>`<option value="${m.nome}">${m.nome} (${m.statusOperacional})</option>`).join("")}catch(e){}
 }
 async function calcTaxa(){try{const r=await apiPost("calcular_taxa",{origem:{endereco:sCe.value.trim(),cep:sCc.value.trim(),referencia:sCr.value.trim()},destino:{endereco:sEe.value.trim(),cep:sEc.value.trim(),referencia:sEr.value.trim()}});if(!r.ok)throw new Error(r.erro);rotaAtual=r.rota;const b=document.getElementById("boxRota");b.style.display="block";b.innerHTML=`Distância: <b>${r.rota.distanciaFormatada}</b> • Tempo: <b>${r.rota.tempoFormatado}</b><br>Taxa: <b style="color:#f59e0b">${r.rota.taxaFormatada}</b>`}catch(e){showMsg("msgSol","❌ "+e.message)}}
-async function criarPed(){try{if(!rotaAtual)throw new Error("Calcule a taxa primeiro.");const r=await apiPost("criar_solicitacao",{estabelecimento:sEst.value.trim(),estabelecimentoWhatsApp:sEstW.value.trim(),cliente:sCli.value.trim(),clienteWhatsApp:sCliW.value.trim(),coleta:{endereco:sCe.value.trim(),cep:sCc.value.trim(),referencia:sCr.value.trim()},entrega:{endereco:sEe.value.trim(),cep:sEc.value.trim(),referencia:sEr.value.trim()},pagamento:sPag.value,valorPedido:sVal.value.trim(),observacao:sObs.value.trim(),distanciaKm:rotaAtual.distanciaKm,minutos:rotaAtual.minutos,taxa:rotaAtual.taxa,clienteAceitou:document.getElementById("sAceito").checked});if(!r.ok)throw new Error(r.erro);showMsg("msgSol","✅ Pedido <b>"+r.numero+"</b> criado!");carregarPainel()}catch(e){showMsg("msgSol","❌ "+e.message)}}
-async function confirmarMot(){try{const r=await apiPost("confirmar_motoboy",{pedido:mPed.value.trim(),motoboy:mMot.value});showMsg("msgMot",r.mensagem||r.erro||"OK");carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
+async function criarPed(){try{if(!rotaAtual)throw new Error("Calcule a taxa primeiro.");const r=await apiPost("criar_solicitacao",{estabelecimento:sEst.value.trim(),estabelecimentoWhatsApp:sEstW.value.trim(),cliente:sCli.value.trim(),clienteWhatsApp:sCliW.value.trim(),coleta:{endereco:sCe.value.trim(),cep:sCc.value.trim(),referencia:sCr.value.trim()},entrega:{endereco:sEe.value.trim(),cep:sEc.value.trim(),referencia:sEr.value.trim()},pagamento:sPag.value,valorPedido:sVal.value.trim(),observacao:sObs.value.trim(),distanciaKm:rotaAtual.distanciaKm,minutos:rotaAtual.minutos,taxa:rotaAtual.taxa,clienteAceitou:document.getElementById("sAceito").checked});if(!r.ok)throw new Error(r.erro);showMsg("msgSol","✅ Pedido <b>"+r.numero+"</b> criado!");if(VIEW_MODE==="admin")carregarPainel()}catch(e){showMsg("msgSol","❌ "+e.message)}}
+async function confirmarMot(){try{const r=await apiPost("confirmar_motoboy",{pedido:mPed.value.trim(),motoboy:mMot.value});showMsg("msgMot",r.mensagem||r.erro||"OK");if(VIEW_MODE==="admin")carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
 async function retomarPed(){try{const r=await apiGet("action=retomar&pedido="+encodeURIComponent(mPed.value.trim())+"&motoboy="+encodeURIComponent(mMot.value));const b=document.getElementById("boxCorrida");b.style.display="block";b.innerHTML=JSON.stringify(r)}catch(e){showMsg("msgMot","❌ "+e.message)}}
-async function acaoGet(act){try{const r=await apiGet("action="+act+"&pedido="+encodeURIComponent(mPed.value.trim()));showMsg("msgMot","<pre style='white-space:pre-wrap;margin:0'>"+JSON.stringify(r,null,2)+"</pre>");carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
-async function validarCod(){try{const r=await apiPost("validar_codigo",{pedido:mPed.value.trim(),codigo:mCod.value.trim()});showMsg("msgMot",r.mensagem||r.erro||"OK");carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
-async function cancelarPed(){try{const r=await apiPost("cancelar_corrida",{pedido:mPed.value.trim()});showMsg("msgMot",r.mensagem||r.erro||"OK");carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
+async function acaoGet(act){try{const r=await apiGet("action="+act+"&pedido="+encodeURIComponent(mPed.value.trim()));showMsg("msgMot","<pre style='white-space:pre-wrap;margin:0'>"+JSON.stringify(r,null,2)+"</pre>");if(VIEW_MODE==="admin")carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
+async function validarCod(){try{const r=await apiPost("validar_codigo",{pedido:mPed.value.trim(),codigo:mCod.value.trim()});showMsg("msgMot",r.mensagem||r.erro||"OK");if(VIEW_MODE==="admin")carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
+async function cancelarPed(){try{const r=await apiPost("cancelar_corrida",{pedido:mPed.value.trim()});showMsg("msgMot",r.mensagem||r.erro||"OK");if(VIEW_MODE==="admin")carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
 function carregarTudo(){if(getUrl()){carregarPainel();carregarMotoboys()}}
 
 document.getElementById("apiUrl").value=getUrl();
