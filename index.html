@@ -15,11 +15,11 @@
 <body>
 <div class="topo">
 <img src="icon-192.png" alt="Mandaê Express">
-<div><div class="titulo">MANDAÊ EXPRESS</div><div class="sub">PRETO • OURO • PRATA • PWA</div></div>
+<div><div class="titulo">MANDAÊ EXPRESS</div><div class="sub" id="subTopo">PRETO • OURO • PRATA • PWA</div></div>
 </div>
 
 <div class="wrap">
-<div class="card">
+<div class="card" id="boxConfigApi">
 <label>URL do Web App (/exec)</label>
 <div class="row"><input id="apiUrl" placeholder="https://script.google.com/macros/s/.../exec"><button onclick="salvarUrl()">Salvar</button></div>
 </div>
@@ -74,22 +74,57 @@
 </div>
 </div>
 
-<div class="nav">
+<div class="nav" id="barraNav">
 <button id="n-painel" class="ativo" onclick="ir('painel')">Painel</button>
 <button id="n-solicitar" onclick="ir('solicitar')">Solicitar</button>
 <button id="n-motoboy" onclick="ir('motoboy')">Motoboy</button>
 </div>
 
 <script>
-const URL_KEY="mandae_pwa_url";let rotaAtual=null;
-function getUrl(){return(document.getElementById("apiUrl").value||localStorage.getItem(URL_KEY)||"").trim()}
+const URL_KEY="mandae_pwa_url";
+const DEFAULT_API_URL="https://script.google.com/macros/s/AKfycbwO0kRgCkocyv1-Ehhs1AUqzoz9KKUoPZaj-JWLyx05dodqp5Xu4YgcQmKQkf_4M-y9/exec";
+const params=new URLSearchParams(window.location.search);
+const VIEW_MODE=(params.get("view")||"admin").toLowerCase();
+let rotaAtual=null;
+
+function getUrl(){
+  const salvo=(document.getElementById("apiUrl").value||localStorage.getItem(URL_KEY)||"").trim();
+  if(salvo)return salvo;
+  return DEFAULT_API_URL.startsWith("http")?DEFAULT_API_URL:"";
+}
 function salvarUrl(){const u=document.getElementById("apiUrl").value.trim();if(!u)return;localStorage.setItem(URL_KEY,u);carregarTudo()}
 function showMsg(id,txt){const el=document.getElementById(id);el.style.display="block";el.innerHTML=txt}
 async function apiGet(qs){const base=getUrl();if(!base)throw new Error("Informe a URL /exec do Web App.");const sep=base.includes("?")?"&":"?";const r=await fetch(base+sep+"api=1&"+qs);return r.json()}
 async function apiPost(action,dados){const base=getUrl();if(!base)throw new Error("Informe a URL /exec do Web App.");const r=await fetch(base,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,dados})});return r.json()}
-function ir(nome){document.querySelectorAll(".aba").forEach(a=>a.classList.remove("ativa"));document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("ativo"));document.getElementById("aba-"+nome).classList.add("ativa");document.getElementById("n-"+nome).classList.add("ativo")}
-async function carregarPainel(){try{const r=await apiGet("action=painel");if(!r.ok)throw new Error(r.erro);const d=r.dados,res=d.resumo||{};document.getElementById("resumoGrid").innerHTML=`<div class="stat"><b>${res.novas||0}</b><span>Novas</span></div><div class="stat"><b>${(res.acionados||0)+(res.coletados||0)}</b><span>Coleta/Fila</span></div><div class="stat"><b>${res.entrega||0}</b><span>A caminho</span></div><div class="stat"><b>${res.entregues||0}</b><span>Entregues</span></div>`;const list=document.getElementById("listaPedidos");if(!d.pedidos||!d.pedidos.length){list.innerHTML="Sem pedidos.";return}list.innerHTML=d.pedidos.slice(0,25).map(p=>`<div class="item"><b>#${p.pedido}</b> <span class="badge">${p.status}</span><div>${p.estabelecimento} → ${p.cliente}</div><div>Motoboy: <b>${p.motoboy||"Aguardando"}</b> • ${p.taxa||""}</div></div>`).join("")}catch(e){document.getElementById("listaPedidos").innerHTML="Erro: "+e.message}}
-async function carregarMotoboys(){try{const r=await apiGet("action=motoboys");if(!r.ok)return;const sel=document.getElementById("mMot");sel.innerHTML='<option value="">Selecione...</option>'+(r.motoboys||[]).map(m=>`<option value="${m.nome}">${m.nome} (${m.statusOperacional})</option>`).join("")}catch(e){}}
+function ir(nome){
+  document.querySelectorAll(".aba").forEach(a=>a.classList.remove("ativa"));
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("ativo"));
+  const aba=document.getElementById("aba-"+nome);
+  const btn=document.getElementById("n-"+nome);
+  if(aba)aba.classList.add("ativa");
+  if(btn)btn.classList.add("ativo");
+}
+function configurarModoVisao(){
+  if(VIEW_MODE==="solicitar"){
+    document.getElementById("boxConfigApi").style.display="none";
+    document.getElementById("barraNav").style.display="none";
+    document.getElementById("subTopo").textContent="SOLICITAÇÃO DE CORRIDA";
+    ir("solicitar");
+  }else if(VIEW_MODE==="motoboy"){
+    document.getElementById("boxConfigApi").style.display="none";
+    document.getElementById("barraNav").style.display="none";
+    document.getElementById("subTopo").textContent="ÁREA DO MOTOBOY";
+    ir("motoboy");
+  }
+}
+async function carregarPainel(){
+  if(VIEW_MODE!=="admin")return;
+  try{const r=await apiGet("action=painel");if(!r.ok)throw new Error(r.erro);const d=r.dados,res=d.resumo||{};document.getElementById("resumoGrid").innerHTML=`<div class="stat"><b>${res.novas||0}</b><span>Novas</span></div><div class="stat"><b>${(res.acionados||0)+(res.coletados||0)}</b><span>Coleta/Fila</span></div><div class="stat"><b>${res.entrega||0}</b><span>A caminho</span></div><div class="stat"><b>${res.entregues||0}</b><span>Entregues</span></div>`;const list=document.getElementById("listaPedidos");if(!d.pedidos||!d.pedidos.length){list.innerHTML="Sem pedidos.";return}list.innerHTML=d.pedidos.slice(0,25).map(p=>`<div class="item"><b>#${p.pedido}</b> <span class="badge">${p.status}</span><div>${p.estabelecimento} → ${p.cliente}</div><div>Motoboy: <b>${p.motoboy||"Aguardando"}</b> • ${p.taxa||""}</div></div>`).join("")}catch(e){document.getElementById("listaPedidos").innerHTML="Erro: "+e.message}
+}
+async function carregarMotoboys(){
+  if(VIEW_MODE==="solicitar")return;
+  try{const r=await apiGet("action=motoboys");if(!r.ok)return;const sel=document.getElementById("mMot");sel.innerHTML='<option value="">Selecione...</option>'+(r.motoboys||[]).map(m=>`<option value="${m.nome}">${m.nome} (${m.statusOperacional})</option>`).join("")}catch(e){}
+}
 async function calcTaxa(){try{const r=await apiPost("calcular_taxa",{origem:{endereco:sCe.value.trim(),cep:sCc.value.trim(),referencia:sCr.value.trim()},destino:{endereco:sEe.value.trim(),cep:sEc.value.trim(),referencia:sEr.value.trim()}});if(!r.ok)throw new Error(r.erro);rotaAtual=r.rota;const b=document.getElementById("boxRota");b.style.display="block";b.innerHTML=`Distância: <b>${r.rota.distanciaFormatada}</b> • Tempo: <b>${r.rota.tempoFormatado}</b><br>Taxa: <b style="color:#f59e0b">${r.rota.taxaFormatada}</b>`}catch(e){showMsg("msgSol","❌ "+e.message)}}
 async function criarPed(){try{if(!rotaAtual)throw new Error("Calcule a taxa primeiro.");const r=await apiPost("criar_solicitacao",{estabelecimento:sEst.value.trim(),estabelecimentoWhatsApp:sEstW.value.trim(),cliente:sCli.value.trim(),clienteWhatsApp:sCliW.value.trim(),coleta:{endereco:sCe.value.trim(),cep:sCc.value.trim(),referencia:sCr.value.trim()},entrega:{endereco:sEe.value.trim(),cep:sEc.value.trim(),referencia:sEr.value.trim()},pagamento:sPag.value,valorPedido:sVal.value.trim(),observacao:sObs.value.trim(),distanciaKm:rotaAtual.distanciaKm,minutos:rotaAtual.minutos,taxa:rotaAtual.taxa,clienteAceitou:document.getElementById("sAceito").checked});if(!r.ok)throw new Error(r.erro);showMsg("msgSol","✅ Pedido <b>"+r.numero+"</b> criado!");carregarPainel()}catch(e){showMsg("msgSol","❌ "+e.message)}}
 async function confirmarMot(){try{const r=await apiPost("confirmar_motoboy",{pedido:mPed.value.trim(),motoboy:mMot.value});showMsg("msgMot",r.mensagem||r.erro||"OK");carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
@@ -98,7 +133,9 @@ async function acaoGet(act){try{const r=await apiGet("action="+act+"&pedido="+en
 async function validarCod(){try{const r=await apiPost("validar_codigo",{pedido:mPed.value.trim(),codigo:mCod.value.trim()});showMsg("msgMot",r.mensagem||r.erro||"OK");carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
 async function cancelarPed(){try{const r=await apiPost("cancelar_corrida",{pedido:mPed.value.trim()});showMsg("msgMot",r.mensagem||r.erro||"OK");carregarPainel()}catch(e){showMsg("msgMot","❌ "+e.message)}}
 function carregarTudo(){if(getUrl()){carregarPainel();carregarMotoboys()}}
-document.getElementById("apiUrl").value=localStorage.getItem(URL_KEY)||"";
+
+document.getElementById("apiUrl").value=getUrl();
+configurarModoVisao();
 if("serviceWorker"in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{})}
 carregarTudo();
 </script>
