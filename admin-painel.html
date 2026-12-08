@@ -1,6 +1,6 @@
 
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mandaê Express | Gestão</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>*{box-sizing:border-box}body{margin:0;background:#10141d;color:#fff;font-family:Arial;padding:16px}.top{max-width:850px;margin:auto}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.logo{font-size:22px;font-weight:bold;color:#e5b84e}button{border:0;border-radius:8px;padding:11px 14px;font-weight:bold;cursor:pointer}.sair{background:#394457;color:white}.tabs{display:flex;gap:8px;margin:22px 0;flex-wrap:wrap}.tabs button{background:#273244;color:#fff}.tabs button.sel{background:#d5a642;color:#111}.info{color:#aeb8c8;font-size:13px;margin:12px 0}.lista{display:grid;gap:10px}.item{background:#1c2330;border:1px solid #343d4d;border-radius:12px;padding:15px}.nome{font-weight:bold;font-size:16px;margin-bottom:8px}.linha{font-size:13px;color:#cbd5e1;margin:5px 0;overflow-wrap:anywhere}.status{display:inline-block;padding:5px 8px;border-radius:6px;font-size:12px;background:#344054;margin-top:7px}.ativo{color:#86efac}.inativo{color:#fca5a5}.erro{color:#fca5a5}.vazio{color:#aeb8c8;padding:20px;background:#1c2330;border-radius:10px}</style></head><body><main class="top"><header class="head"><div><div class="logo">MANDAÊ EXPRESS</div><div class="info">Painel de gestão administrativa</div></div><button class="sair" onclick="sair()">SAIR</button></header><nav class="tabs"><button class="sel" onclick="filtrar('todos',this)">Todos</button><button onclick="filtrar('estabelecimento',this)">Estabelecimentos</button><button onclick="filtrar('motoboy',this)">Motoboys</button></nav><div id="msg" class="info">Verificando acesso...</div><section id="lista" class="lista"></section></main><script>
-const URL="https://njwwvzqqpehadujgfuzl.supabase.co";
+const SUPABASE_URL="https://njwwvzqqpehadujgfuzl.supabase.co";
 const KEY="sb_publishable_F0RQYnMf7SUlraZD_Bnwtg_JhxC1ErQ";
 let sb=null,contas=[],filtro="todos";
 const el=id=>document.getElementById(id);
@@ -8,14 +8,14 @@ const texto=(o,ks)=>{for(const k of ks)if(o&&o[k]!=null&&o[k]!=="")return o[k];r
 async function iniciar(){
 try{
 if(!window.supabase)throw Error("A biblioteca do Supabase não carregou. Verifique sua conexão e atualize a página.");
-sb=window.supabase.createClient(URL,KEY);
+sb=window.supabase.createClient(SUPABASE_URL,KEY);
 const{data:{session}}=await sb.auth.getSession();
 if(!session){el("msg").textContent="Faça login pelo admin.html primeiro.";return;}
 const h={apikey:KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"};
-let r=await fetch(URL+"/functions/v1/app-session",{headers:h});
+let r=await fetch(SUPABASE_URL+"/functions/v1/app-session",{headers:h});
 let d=await r.json();
 if(!r.ok||!d.ok||d.profile?.role!=="admin"||!d.profile?.ativo)throw Error("Acesso administrativo não autorizado.");
-r=await fetch(URL+"/functions/v1/admin-manage-accounts",{method:"POST",headers:h,body:JSON.stringify({action:"list"})});
+r=await fetch(SUPABASE_URL+"/functions/v1/admin-manage-accounts",{method:"POST",headers:h,body:JSON.stringify({action:"list"})});
 d=await r.json();
 if(!r.ok||!d.ok)throw Error(d.error||d.message||"Não foi possível carregar os cadastros.");
 contas=Array.isArray(d.accounts)?d.accounts:[];
