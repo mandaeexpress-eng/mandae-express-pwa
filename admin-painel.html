@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mandaê Express | Gestão</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>*{box-sizing:border-box}body{margin:0;background:#10141d;color:#fff;font-family:Arial;padding:16px}.top{max-width:850px;margin:auto}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.logo{font-size:22px;font-weight:bold;color:#e5b84e}button{border:0;border-radius:8px;padding:11px 14px;font-weight:bold;cursor:pointer}.sair{background:#394457;color:white}.tabs{display:flex;gap:8px;margin:22px 0;flex-wrap:wrap}.tabs button{background:#273244;color:#fff}.tabs button.sel{background:#d5a642;color:#111}.info{color:#aeb8c8;font-size:13px;margin:12px 0}.lista{display:grid;gap:10px}.item{background:#1c2330;border:1px solid #343d4d;border-radius:12px;padding:15px}.nome{font-weight:bold;font-size:16px;margin-bottom:8px}.linha{font-size:13px;color:#cbd5e1;margin:5px 0;overflow-wrap:anywhere}.status{display:inline-block;padding:5px 8px;border-radius:6px;font-size:12px;background:#344054;margin-top:7px}.ativo{color:#86efac}.inativo{color:#fca5a5}.erro{color:#fca5a5}.vazio{color:#aeb8c8;padding:20px;background:#1c2330;border-radius:10px}</style></head><body><main class="top"><header class="head"><div><div class="logo">MANDAÊ EXPRESS</div><div class="info">Painel de gestão administrativa</div></div><button class="sair" onclick="sair()">SAIR</button></header><nav class="tabs"><button class="sel" onclick="filtrar('todos',this)">Todos</button><button onclick="filtrar('estabelecimento',this)">Estabelecimentos</button><button onclick="filtrar('motoboy',this)">Motoboys</button></nav><div id="msg" class="info">Verificando acesso...</div><section id="lista" class="lista"></section></main><script>
+const URL="https://njwwvzqqpehadujgfuzl.supabase.co";
+const KEY="sb_publishable_F0RQYnMf7SUlraZD_Bnwtg_JhxC1ErQ";
+const sb=supabase.createClient(URL,KEY);
+let contas=[],filtro="todos";
+const el=id=>document.getElementById(id);
+const texto=(o,ks)=>{for(const k of ks)if(o&&o[k]!=null&&o[k]!=="")return o[k];return "";};
+async function iniciar(){
+try{
+const{data:{session}}=await sb.auth.getSession();
+if(!session){el("msg").textContent="Faça login pelo admin.html primeiro.";return;}
+const h={apikey:KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"};
+let r=await fetch(URL+"/functions/v1/app-session",{headers:h}),d=await r.json();
+if(!r.ok||!d.ok||d.profile?.role!=="admin"||!d.profile?.ativo)throw Error("Acesso administrativo não autorizado.");
+r=await fetch(URL+"/functions/v1/admin-manage-accounts",{method:"POST",headers:h,body:JSON.stringify({action:"list"})});
+d=await r.json();
+if(!r.ok||!d.ok)throw Error(d.error||d.message||"Não foi possível carregar os cadastros.");
+contas=Array.isArray(d.accounts)?d.accounts:[];
+el("msg").textContent=contas.length+" cadastro(s) encontrado(s).";
+mostrar();
+}catch(e){el("msg").className="info erro";el("msg").textContent=e.message||"Erro ao carregar painel.";}}
+function tipo(a){let t=String(texto(a,["role","tipo","perfil"])).toLowerCase();if(t.includes("motoboy")||t.includes("courier"))return "motoboy";if(t.includes("estabelecimento")||t.includes("loja"))return "estabelecimento";return t;}
+function mostrar(){
+let dados=contas.filter(a=>filtro==="todos"||tipo(a)===filtro);
+el("lista").innerHTML="";
+if(!dados.length){el("lista").innerHTML='<div class="vazio">Nenhum cadastro encontrado nesta categoria.</div>';return;}
+dados.forEach(a=>{
+let det=a.details||a.establishment||a.courier||{};
+let nome=texto(a,["nome","name","razao_social"])||texto(det,["nome","name","razao_social"])||"Cadastro sem nome";
+let tel=texto(a,["telefone","phone"])||texto(det,["telefone","phone"]);
+let ativo=a.ativo??a.active??det.ativo??det.active;
+let categoria=tipo(a)||"conta";
+let div=document.createElement("article");div.className="item";
+let n=document.createElement("div");n.className="nome";n.textContent=nome;div.appendChild(n);
+function linha(rot,v){if(v!==""&&v!=null){let x=document.createElement("div");x.className="linha";x.textContent=rot+": "+v;div.appendChild(x);}}
+linha("Tipo",categoria);linha("Telefone",tel);linha("E-mail",texto(a,["email"])||texto(det,["email"]));linha("ID",a.id||a.profile_id||"");
+let st=document.createElement("span");st.className="status "+(ativo===true?"ativo":ativo===false?"inativo":"");st.textContent=ativo===true?"ATIVO":ativo===false?"INATIVO":"STATUS NÃO INFORMADO";div.appendChild(st);el("lista").appendChild(div);
+});
+}
+function filtrar(f,b){filtro=f;document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");mostrar();}
+async function sair(){await sb.auth.signOut();location.href="admin.html";}
+iniciar();
+</script></body></html>
